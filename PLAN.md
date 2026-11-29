@@ -6,7 +6,7 @@ Concept-first curriculum covering 3D math, Three.js core, and the full graphics 
 
 ## Progress
 
-- [ ] Section 0 — 3D Math Primer
+- [x] Section 0 — 3D Math Primer
 - [ ] Section 1 — Setup & The Core Loop
 - [ ] Section 2 — Geometry & Materials
 - [ ] Section 3 — Lighting & Shadows
