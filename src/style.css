@@ -1,0 +1,90 @@
+/* ============================================================
+   Global styles — threejs-lab
+   Import this in every section's index.html and the root nav.
+   Section-specific layout (canvas sizing, overlays, etc.)
+   goes in internal <style> or a local section.css.
+   ============================================================ */
+
+/* --- Design tokens --- */
+
+:root {
+  --color-bg: #111111;
+  --color-surface: #1a1a1a;
+  --color-text: #eeeeee;
+  --color-text-muted: #888888;
+  --color-link: #7eb8f7;
+
+  --font-mono: monospace;
+
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+}
+
+/* --- Reset --- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* --- Base --- */
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  line-height: 1.5;
+}
+
+/* --- Canvas ---
+   display: block removes the inline-element gap browsers add
+   below a canvas when it sits inside a block container.
+   Without this you get a few pixels of whitespace at the bottom
+   of the viewport that breaks full-screen canvas layouts. */
+
+canvas {
+  display: block;
+}
+
+/* --- Typography --- */
+
+h1 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin-bottom: var(--space-lg);
+}
+
+h2 {
+  font-size: var(--text-base);
+  font-weight: 600;
+  margin-bottom: var(--space-md);
+}
+
+a {
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* --- Nav list (used by root index.html) --- */
+
+.nav-list {
+  list-style: none;
+}
+
+.nav-list li {
+  margin: var(--space-xs) 0;
+}
