@@ -16,7 +16,7 @@ camera.position.set(0, 0, 3); // pull camera back along +Z so the scene is in fr
 
 // Renderer: draws the scene onto the canvas every frame
 const renderer = new THREE.WebGLRenderer({ canvas });
-renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); // false = don't override canvas CSS styles
 renderer.setPixelRatio(window.devicePixelRatio); // crisp output on retina/HiDPI screens
 
 // --- Scene objects ---
@@ -52,3 +52,14 @@ function tick() {
 }
 
 tick(); // kick off the loop
+
+
+window.addEventListener('resize', () => {
+  const canvasHeight = canvas.clientHeight;
+  const canvasWidth = canvas.clientWidth;
+
+  renderer.setSize(canvasWidth, canvasHeight, false); // false = don't override canvas CSS styles
+  camera.aspect = canvasWidth / canvasHeight;
+
+  camera.updateProjectionMatrix();
+});
