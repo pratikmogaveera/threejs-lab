@@ -32,7 +32,7 @@ Guided learning project to master Three.js — from 3D math fundamentals through
 | 2 | Geometry & Materials | Vertices, faces, normals, material types | Vertex positions, face winding, surface normals |
 | 3 | Lighting & Shadows | Light types, shadow maps, helpers | Dot product (diffuse lighting), normal vectors, light falloff |
 | 4 | Textures & PBR | TextureLoader, UV mapping, PBR model | UV coordinates, tangent space, PBR energy conservation |
-| 5 | Transformations & Animation | position/rotation/scale, Object3D hierarchy, Clock | Transformation matrices, Euler angles, quaternions, gimbal lock |
+| 5 | Transformations & Animation | position/rotation/scale, Object3D hierarchy, Timer | Transformation matrices, Euler angles, quaternions, gimbal lock |
 | 6 | Particles & Points | BufferGeometry, Points, particle systems | Float32Array, attribute buffers, random distributions |
 | 7 | Controls & Interaction | OrbitControls, raycasting, mouse events | Ray-sphere/ray-plane intersection, NDC coordinates |
 | 8 | 3D Models | glTF, GLTFLoader, Draco, scene traversal | Scene graph, bone transforms, morph targets |
@@ -227,6 +227,29 @@ Each section appended to NOTES.md must include:
 #### Question asked during session?
 Answer with reasoning.
 ```
+
+---
+
+## Knowledge Currency
+
+Three.js releases frequently. AI training data lags behind.
+
+**At the start of every Three.js section, load the matching skill from `~/.kiro/skills/` before teaching APIs.** These skills (from [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills)) are verified against the installed Three.js version and contain the current API, working examples, and a list of outdated patterns to avoid.
+
+| Section | Skill to load |
+|---------|--------------|
+| 1 | `threejs-fundamentals` |
+| 2 | `threejs-geometry`, `threejs-materials` |
+| 3 | `threejs-lighting` |
+| 4 | `threejs-textures`, `threejs-loaders` |
+| 5 | `threejs-fundamentals` |
+| 6 | `threejs-geometry` |
+| 7 | `threejs-interaction` |
+| 8 | `threejs-loaders`, `threejs-animation` |
+| 9 | `threejs-shaders`, `threejs-postprocessing` |
+| 10 | `threejs-react-three-fiber` |
+
+If a skill contradicts your training knowledge, **the skill is correct** — it reflects the installed version.
 
 ---
 

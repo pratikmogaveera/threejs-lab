@@ -19,8 +19,8 @@ A from-scratch, concept-first deep dive into 3D graphics on the web. Every topic
 ## How to Run
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 > Each section lives in its own folder under `src/`. Open the section's `index.html` via Vite to run it.
@@ -28,8 +28,16 @@ npm run dev
 ## File Structure
 
 ```
-three-js-starter/
-├── src/                    — one subfolder per section (added as we go)
+threejs-lab/
+├── src/
+│   ├── style.css           — global reset, design tokens, shared styles
+│   └── section-01/         — Setup & The Core Loop
+│       ├── index.html      — section entry point
+│       └── main.js         — Three.js code
+├── public/                 — static assets
+├── index.html              — section nav page
+├── vite.config.js          — Vite config
+├── package.json
 ├── README.md               — project identity and resources
 ├── PLAN.md                 — curriculum roadmap and progress
 ├── NOTES.md                — concepts, math reference, APIs, Q&A
@@ -48,3 +56,4 @@ three-js-starter/
 | [The Book of Shaders](https://thebookofshaders.com/) | GLSL and shader concepts (Section 9) |
 | [glTF Specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) | 3D model format used in Section 8 |
 | [React Three Fiber Docs](https://docs.pmnd.rs/react-three-fiber) | R3F reference (Section 10) |
+| [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | Verified Three.js skills for Kiro — installed globally in `~/.kiro/skills/`. Covers r186 API, working examples, and common outdated patterns to avoid. Load the relevant skill at the start of each section. |
