@@ -9,7 +9,7 @@ importers:
   .:
     dependencies:
       three:
-        specifier: ^0.187.0
+        specifier: 0.187.0
         version: 0.187.0
     devDependencies:
       '@vitejs/devtools':

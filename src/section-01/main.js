@@ -22,7 +22,7 @@ renderer.setPixelRatio(window.devicePixelRatio); // crisp output on retina/HiDPI
 // --- Scene objects ---
 
 const geometry = new THREE.BoxGeometry(1, 1, 1);
-const material = new THREE.MeshBasicMaterial({ color: 0xff0000 }); // MeshBasicMaterial ignores lighting
+const material = new THREE.MeshBasicMaterial({ color: 0xFF1B1C }); // MeshBasicMaterial ignores lighting
 const mesh = new THREE.Mesh(geometry, material);
 scene.add(mesh);
 

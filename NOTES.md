@@ -183,3 +183,97 @@ rAF syncs with the display's actual refresh rate, pauses when the tab is hidden,
 
 #### What must you call after changing camera.aspect?
 `camera.updateProjectionMatrix()`. Three.js does not automatically recalculate the frustum when camera properties change.
+
+---
+
+## Section 2 — Geometry & Materials
+
+### Concepts Covered
+
+**Vertices, Faces, and Triangles**
+Every 3D shape in real-time graphics is made entirely of triangles. A vertex is a point in 3D space `(x, y, z)`. A triangle is defined by three vertex indices — e.g. `[0, 1, 2]` — connecting three vertices. A quad (square face) is two triangles sharing a diagonal edge. Crucially, vertices are duplicated at seams so each face can have its own normal data. A `BoxGeometry(1,1,1)` has 8 unique corner positions but 24 vertices in the buffer (6 faces × 4 vertices) and 36 indices (6 faces × 2 triangles × 3 indices).
+
+**Face Winding Order**
+The order vertices are listed in a triangle determines which side is the "front". Counter-clockwise (CCW) = front face; clockwise (CW) = back face. WebGL uses backface culling by default — back faces are skipped entirely, cutting render work roughly in half. `THREE.DoubleSide` forces both sides to render, necessary for flat planes or open meshes where you can see both sides.
+
+**Surface Normals**
+A surface normal is a unit vector perpendicular to a face, pointing away from its front side. Every vertex stores a normal. Normals drive all lighting calculations — the dot product between the surface normal and the direction toward the light determines brightness (facing = bright, perpendicular = dim, away = no light). Flat shading: each triangle gets one uniform normal, giving a faceted look. Smooth shading (default): vertex normals are averaged across shared vertices, giving a smooth appearance. `MeshNormalMaterial` encodes normal direction as RGB (X=red, Y=green, Z=blue) — a debug tool, not a lighting material. Colors change when the mesh rotates because the direction of normals changes, not because of any brightness calculation.
+
+**Built-in Geometries**
+Three.js provides common shapes as `BufferGeometry` subclasses. All are centred at the origin — `mesh.position` refers to the geometric centre. Key parameter patterns: segment counts control smoothness (more segments = smoother curves, more vertices); `SphereGeometry(radius, widthSegments, heightSegments)`, `TorusGeometry(radius, tube, radialSegments, tubularSegments)`.
+
+**Material Types**
+Materials define surface appearance. Unlit materials (`MeshBasicMaterial`, `MeshNormalMaterial`) ignore lights entirely and always render at full colour. Lit materials (`MeshLambertMaterial`, `MeshPhongMaterial`, `MeshStandardMaterial`) require at least one light — without light they render black. `MeshStandardMaterial` is physically-based (PBR) and the default choice for realistic results. One material instance can be shared across multiple meshes for efficiency.
+
+**Transparency**
+Two properties work as a pair: `transparent: true` must be enabled, then `opacity` (0–1) controls the blend. Setting `opacity` alone without `transparent: true` does nothing.
+
+**DirectionalLight**
+Simulates an infinitely distant light source (like the sun). All rays are parallel — the same direction is applied to every surface in the scene regardless of mesh position. The `.position` property defines WHERE the light appears to come from, not an actual physical source. Direction is computed as `normalize(target.position - light.position)`. Distance from meshes is irrelevant — only the angle matters. Default `.target` is an `Object3D` at the origin; it must be in the scene for Three.js to track its world matrix. `AmbientLight` provides uniform base illumination so shadowed faces aren't pure black.
+
+---
+
+### Math Reference
+
+```
+Box vertex/index count:
+  Vertices = 6 faces × 4 per face = 24
+  Indices  = 6 faces × 2 triangles × 3 indices = 36
+  (vertices duplicated per face so each face owns its normals)
+
+DirectionalLight direction:
+  dir = normalize(target.position - light.position)
+  → applied identically to every mesh in the scene
+
+Dot product applied to lighting (recap):
+  brightness = dot(surfaceNormal, directionTowardLight)
+  → 1 = fully lit, 0 = perpendicular, negative = in shadow
+```
+
+---
+
+### Three.js APIs Learned
+
+| API | What it does |
+|-----|-------------|
+| `new THREE.BoxGeometry(w, h, d)` | Box — width, height, depth + optional segment counts |
+| `new THREE.SphereGeometry(r, wSeg, hSeg)` | Sphere — radius, widthSegments, heightSegments |
+| `new THREE.TorusGeometry(r, tube, rSeg, tSeg)` | Donut — radius, tube radius, segments |
+| `new THREE.CylinderGeometry(rTop, rBot, h, seg)` | Cylinder — top radius, bottom radius, height, segments |
+| `new THREE.ConeGeometry(r, h, seg)` | Cone — radius, height, segments |
+| `new THREE.MeshNormalMaterial()` | Encodes normal direction as RGB — debug tool, no lights needed |
+| `new THREE.MeshStandardMaterial({ color })` | PBR material — requires lights, realistic shading |
+| `material.flatShading` | true = hard faceted look per triangle |
+| `material.wireframe` | true = render edges only, reveals triangle structure |
+| `material.side` | FrontSide / BackSide / DoubleSide |
+| `material.transparent` | Must be true to enable any transparency |
+| `material.opacity` | 0–1, only works when transparent: true |
+| `new THREE.AmbientLight(color, intensity)` | Uniform base illumination, no direction, no shadows |
+| `new THREE.DirectionalLight(color, intensity)` | Parallel rays — position defines direction toward target |
+| `directionalLight.position.set(x, y, z)` | Sets the direction (rays shoot from here toward target) |
+| `directionalLight.target` | Object3D the light points at — must be in scene |
+
+---
+
+### Q&A
+
+#### Why does BoxGeometry have 24 vertices instead of 8?
+Vertices are duplicated per face so each face can store its own normal. A corner shared by 3 faces needs 3 separate vertices — one per face — each pointing in a different direction. 6 faces × 4 vertices = 24.
+
+#### Backface culling — why does the floor plane disappear when viewed from below?
+The front face (CCW winding) faces up. When you look from below, you're seeing the back face, which WebGL culls by default. Fix: `material.side = THREE.DoubleSide`.
+
+#### Does MeshNormalMaterial change colours when the mesh rotates?
+Yes — because normal directions change relative to the camera as the mesh rotates, and those directions are directly encoded as RGB. No lighting or dot product involved. It's purely direction → colour.
+
+#### Why does MeshStandardMaterial render black without lights?
+It's a physically-based material that calculates how light bounces off the surface. No light in the scene = no light hits the surface = every pixel is black. MeshBasicMaterial ignores this entirely.
+
+#### DirectionalLight at x=0, cube at x=-4 — why does the cube shade the same as a mesh at x=0?
+DirectionalLight shoots parallel rays in one global direction. That direction is computed once from position → target and applied identically to every surface in the scene. The cube's X position is irrelevant.
+
+#### Does mesh.position refer to a corner or centre?
+Always the geometric centre. A BoxGeometry(1,1,1) at position (0,0,0) extends from -0.5 to +0.5 on each axis. All built-in Three.js geometries are centred at the origin.
+
+#### When do you need scene.add(directionalLight.target)?
+When using the default target Object3D and moving it. Three.js needs the target in the scene to update its world matrix for the direction calculation. If you assign an existing mesh as the target and that mesh is already in the scene, no extra add() is needed.
