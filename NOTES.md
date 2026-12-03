@@ -277,3 +277,108 @@ Always the geometric centre. A BoxGeometry(1,1,1) at position (0,0,0) extends fr
 
 #### When do you need scene.add(directionalLight.target)?
 When using the default target Object3D and moving it. Three.js needs the target in the scene to update its world matrix for the direction calculation. If you assign an existing mesh as the target and that mesh is already in the scene, no extra add() is needed.
+
+---
+
+## Section 3 — Lighting & Shadows
+
+### Concepts Covered
+
+**Light Attenuation — Inverse Square Law**
+`PointLight` and `SpotLight` intensity falls off with distance squared: `intensity_at_surface = source_intensity / distance²`. Double the distance = one quarter the brightness. This is why their intensity is measured in **candela** and needs values in the hundreds — a 100-candela light 10 units away contributes only 1 candela at the surface. `DirectionalLight`, `AmbientLight`, and `HemisphereLight` have no attenuation — they're not physically positioned sources.
+
+**Light Types**
+Five light types in Three.js, each for a different purpose. Unlit (Ambient, Hemisphere) provide base fill with no direction or shadows. Directional simulates the sun — parallel rays, no falloff. Point and Spot have physical positions with inverse-square falloff and can cast shadows. Intensity units differ: Directional/Ambient/Hemisphere use a plain multiplier; Point/Spot use candela.
+
+**Colored Lights and Material Interaction**
+Light colour multiplies against material colour component by component. A red material under pure green/blue light appears nearly black — it has no red channel to reflect. Always ensure the light colour contains wavelengths the material can reflect.
+
+**`lookAt()` vs `target` on Lights**
+`lookAt()` is inherited from `Object3D` and sets an object's rotation so its -Z axis faces the target position. It works for cameras because cameras use their rotation matrix for the view direction. It does NOT work for `SpotLight` or `DirectionalLight` — their direction is computed as `normalize(target.position - light.position)`, ignoring the light's own rotation entirely. Aim lights by setting `light.target.position`, then `scene.add(light.target)` if the target has moved from the origin.
+
+**Light Helpers**
+Visual debug objects that show a light's position, direction, and cone in the scene. Add with `scene.add(helper)`. Helpers don't auto-update — call `helper.update()` after moving or recolouring a light at runtime. Remove before production.
+
+**Shadow Maps — How They Work**
+Before drawing the scene normally, Three.js does a hidden render pass from the light's point of view, recording the depth of every visible surface into a texture (the shadow map). During the main render, each surface point's distance from the light is compared against the shadow map — if something is closer (blocking the light), the surface is in shadow.
+
+**Shadow Maps — Three Required Switches**
+All three must be set or no shadows appear:
+1. `renderer.shadowMap.enabled = true` — enables shadow map rendering globally
+2. `light.castShadow = true` — tells the light to generate a shadow map
+3. `mesh.castShadow = true` / `mesh.receiveShadow = true` — opt each mesh in individually
+
+**Shadow Tuning**
+Shadow artifacts (acne, contact lines) come from limited shadow map precision. Key properties: `shadow.mapSize` (higher = sharper, default 512×512, use powers of 2), `shadow.bias` (positive reduces acne, can cause Peter Pan detachment), `shadow.normalBias` (offsets along surface normal, better for flat surfaces), `shadow.radius` (softens edges). Keep bias values tiny — large values cause visible side effects on the opposite face.
+
+**PlaneGeometry Rotation**
+`PlaneGeometry` faces +Z by default (normal pointing toward viewer). To use as a floor, rotate `-Math.PI / 2` around X — this makes the normal point up (+Y) so it correctly receives light and shadows from above. Using `+Math.PI / 2` makes the normal point down, which only appears correct with `DoubleSide`.
+
+---
+
+### Math Reference
+
+```
+Inverse square law (PointLight / SpotLight):
+  intensity_at_surface = source_intensity / distance²
+  distance=2 → 100/4  = 25 candela
+  distance=5 → 100/25 = 4 candela
+  distance=10 → 100/100 = 1 candela
+
+SpotLight direction:
+  dir = normalize(target.position - light.position)
+  → NOT controlled by light.rotation or lookAt()
+
+Shadow map comparison:
+  surface_depth_from_light > shadow_map_depth → in shadow
+  surface_depth_from_light ≤ shadow_map_depth → lit
+```
+
+---
+
+### Three.js APIs Learned
+
+| API | What it does |
+|-----|-------------|
+| `new THREE.AmbientLight(color, intensity)` | Uniform fill from every direction, no shadows |
+| `new THREE.HemisphereLight(skyColor, groundColor, intensity)` | Gradient fill — sky colour above, ground colour below |
+| `new THREE.PointLight(color, intensity, distance, decay)` | Radiates from a point, inverse-square falloff, candela |
+| `new THREE.SpotLight(color, intensity, distance, angle, penumbra, decay)` | Cone of light from a point, candela |
+| `spotLight.angle` | Half-angle of the cone in radians, max Math.PI/2 |
+| `spotLight.penumbra` | 0 = hard cone edge, 1 = fully soft gradient across cone |
+| `light.target.position` | Where the light points — must `scene.add(light.target)` if moved |
+| `new THREE.SpotLightHelper(light)` | Visualises the cone in scene — debug only |
+| `helper.update()` | Resync helper after light moves or recolours |
+| `renderer.shadowMap.enabled` | Master switch for shadow maps |
+| `renderer.shadowMap.type` | `THREE.PCFShadowMap` (default, soft) — PCFSoftShadowMap deprecated r182 |
+| `mesh.castShadow` | Mesh blocks light and creates a shadow |
+| `mesh.receiveShadow` | Shadow is drawn onto this mesh |
+| `light.castShadow` | Light generates a shadow map |
+| `light.shadow.mapSize.set(w, h)` | Shadow map resolution — powers of 2, higher = sharper |
+| `light.shadow.bias` | Depth offset to reduce shadow acne |
+| `light.shadow.normalBias` | Offset along surface normal — better for flat surfaces |
+| `light.shadow.radius` | Softens shadow edges |
+
+---
+
+### Q&A
+
+#### PointLight intensity 100, object at distance 2 vs 10 — how much brighter is the closer one?
+Distance 2: 100/4 = 25 candela. Distance 10: 100/100 = 1 candela. 25× brighter. The inverse square law never reaches zero — it asymptotes toward it.
+
+#### Why does a red material appear black under green/blue light?
+Light colour multiplies material colour per channel. Red material has near-zero G and B channels. Green light (G=255) × R material (G≈0) = 0. No reflected light = black. The material needs a light that contains red wavelengths to be visible.
+
+#### Why doesn't spotLight.lookAt() aim the light?
+SpotLight direction is computed as `normalize(target.position - light.position)`. The light's own rotation (set by lookAt) is ignored by the renderer. Use `spotLight.target.position.set(x, y, z)` instead.
+
+#### Why does planeMesh.rotation.x = -Math.PI/2 and not +Math.PI/2?
+Negative rotation makes the plane normal point up (+Y), toward the light. Positive rotation makes it point down (-Y). The floor needs to face up to receive light and shadows correctly. With +Math.PI/2 it only appears correct with DoubleSide, which does extra work unnecessarily.
+
+#### Shadow maps — what are the three required switches?
+1. `renderer.shadowMap.enabled = true` — global switch on the renderer
+2. `light.castShadow = true` — the light generates a depth map
+3. `mesh.castShadow = true` and/or `mesh.receiveShadow = true` — opt each mesh in individually. Missing any one of the three produces no shadows.
+
+#### Why does increasing shadow mapSize reduce acne?
+Higher resolution = finer depth comparisons = less floating-point error at surface boundaries. The bias compensates for precision errors — less error means less bias needed, which means fewer visible side effects.
