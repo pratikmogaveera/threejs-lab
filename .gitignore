@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# ambientCG / texture source files (not needed for Three.js)
+*.blend
+*.mtlx
+*.tres
+*.usdc

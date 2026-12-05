@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 // --- Setup ---
 
@@ -60,7 +61,7 @@ async function init() {
 
   const ambientLight = new THREE.AmbientLight(0xffffff, 0.1);
 
-  const spotLight = new THREE.SpotLight(0xffffff, 100, 10, Math.PI / 6, 0.7, 2);
+  const spotLight = new THREE.SpotLight(0xffffff, 50, 10, Math.PI / 6, 0.7, 2);
   spotLight.position.set(2, 4, 3);
   spotLight.castShadow = true;
   spotLight.shadow.bias = 0.0005;        // reduces acne at contact edges
@@ -72,6 +73,11 @@ async function init() {
     ambientLight,
     spotLight,
   );
+
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  scene.environment = pmrem.fromScene(new RoomEnvironment()).texture
+  scene.environmentIntensity = 0.2;
+  pmrem.dispose()
 }
 
 init();

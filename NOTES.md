@@ -382,3 +382,103 @@ Negative rotation makes the plane normal point up (+Y), toward the light. Positi
 
 #### Why does increasing shadow mapSize reduce acne?
 Higher resolution = finer depth comparisons = less floating-point error at surface boundaries. The bias compensates for precision errors — less error means less bias needed, which means fewer visible side effects.
+
+---
+
+## Section 4 — Textures & PBR
+
+### Concepts Covered
+
+**UV Coordinates**
+Every vertex stores a UV value — two numbers between 0 and 1 — that map a point on the 3D surface to a point on a 2D texture image. U is horizontal (0=left, 1=right), V is vertical (0=bottom, 1=top). The GPU interpolates UV values across triangle faces so every pixel gets a smooth lookup into the texture. All built-in Three.js geometries include pre-calculated UVs.
+
+**Texture Wrapping and Repeat**
+By default (`ClampToEdgeWrapping`), UV values beyond 1 stretch the edge pixel. To tile, set `texture.wrapS = THREE.RepeatWrapping` and `texture.wrapT = THREE.RepeatWrapping`, then `texture.repeat.set(x, y)`. `MirroredRepeatWrapping` tiles with a mirror flip each repeat. Without `RepeatWrapping`, `repeat` has no visible tiling effect.
+
+**Color Space**
+LDR color images are stored in sRGB with gamma correction applied. Three.js starts every loaded texture at `NoColorSpace` (linear). Leaving a color image at `NoColorSpace` causes Three.js to apply gamma correction twice — the result looks washed out and too bright. Fix: `texture.colorSpace = THREE.SRGBColorSpace` on color/albedo maps only. Scalar data maps (normal, roughness, metalness, AO, displacement) store raw values — they must stay at `NoColorSpace`. Applying sRGB decode to a roughness map pushes all mid-range roughness values toward zero, making the surface appear incorrectly smooth.
+
+**TextureLoader**
+Loads an image file and returns a `THREE.Texture`. `loader.load()` returns immediately with an empty texture that fills asynchronously. `loader.loadAsync()` returns a Promise — use `await` for cleaner sequential loading, or `Promise.all([...])` for parallel loading of multiple textures simultaneously.
+
+**PBR Material Maps**
+`MeshStandardMaterial` supports multiple texture slots, each controlling a different physical property:
+- `map` — base colour (sRGB)
+- `normalMap` — fake surface micro-detail without extra geometry; encodes normals as RGB
+- `roughnessMap` — surface roughness per texel (green channel)
+- `metalnessMap` — metal vs dielectric per texel (blue channel)
+- `aoMap` — ambient occlusion; darkens crevices (red channel)
+- `displacementMap` — actually moves vertices along their normals; needs a subdivided mesh and `displacementScale`
+
+Scalar multipliers (`roughness`, `metalness`) multiply against their maps: `final = scalar × map_value`. With a map, leave the scalar at 1 (default) for full map control. Adjust scalar to globally dim the map's effect.
+
+**PBR Model — Roughness and Metalness**
+Roughness: 0 = perfect mirror (all light reflects in one direction), 1 = fully diffuse (light scatters equally in all directions). Metalness: 0 = dielectric (plastic, wood, brick — small white specular at grazing angles, rest is diffuse colour), 1 = conductor (metal — strong reflection tinted by material colour, no diffuse). PBR enforces energy conservation automatically — a surface cannot reflect more light than it receives.
+
+**Environment Maps**
+`scene.environment` sets an image-based lighting (IBL) source applied automatically to all `MeshStandardMaterial` and `MeshPhysicalMaterial` in the scene. `RoomEnvironment` generates a soft procedural studio setup. `PMREMGenerator` pre-filters the environment into a PBR-efficient format — create it, generate the texture, then `dispose()` immediately. `scene.environmentIntensity` scales the environment contribution without affecting direct lights.
+
+---
+
+### Math Reference
+
+```
+UV space:
+  (0,0) = bottom-left of texture
+  (1,1) = top-right of texture
+  GPU interpolates linearly across triangle faces
+
+sRGB gamma curve:
+  linear 0.5 → sRGB decoded → ~0.21
+  linear 0.8 → sRGB decoded → ~0.60
+  → why scalar maps must stay at NoColorSpace
+
+PBR scalar × map:
+  final_roughness = roughness × roughnessMap_pixel
+  final_metalness = metalness × metalnessMap_pixel
+```
+
+---
+
+### Three.js APIs Learned
+
+| API | What it does |
+|-----|-------------|
+| `new THREE.TextureLoader()` | Creates a loader for image files |
+| `loader.loadAsync(url)` | Returns Promise<Texture> — awaitable |
+| `Promise.all([...])` | Loads multiple textures in parallel |
+| `texture.colorSpace` | Set to `SRGBColorSpace` for color images, leave default for scalar maps |
+| `texture.wrapS / wrapT` | `ClampToEdgeWrapping` (default), `RepeatWrapping`, `MirroredRepeatWrapping` |
+| `texture.repeat.set(x, y)` | Tile count — requires `RepeatWrapping` to work |
+| `material.map` | Base colour texture (sRGB) |
+| `material.normalMap` | Surface normal detail texture |
+| `material.roughnessMap` | Per-texel roughness |
+| `material.metalnessMap` | Per-texel metalness |
+| `material.aoMap` | Ambient occlusion texture |
+| `material.displacementMap` | Vertex displacement texture |
+| `material.displacementScale` | Multiplier on displacement amount (default 1) |
+| `new THREE.PMREMGenerator(renderer)` | Pre-filters environments for PBR |
+| `pmrem.fromScene(env).texture` | Generates environment texture from a scene |
+| `pmrem.dispose()` | Free generator — call immediately after use |
+| `scene.environment` | IBL source for all PBR materials in scene |
+| `scene.environmentIntensity` | Scales environment contribution (default 1) |
+| `new RoomEnvironment()` | Procedural soft studio environment (addon) |
+
+---
+
+### Q&A
+
+#### texture.repeat.set(2, 2) — what else must you set for tiling to work?
+`texture.wrapS = THREE.RepeatWrapping` and `texture.wrapT = THREE.RepeatWrapping`. Without these, UV values beyond 1 clamp to the edge pixel instead of tiling. The repeat setting alone does nothing without wrap mode.
+
+#### Why does a color map look washed out without colorSpace?
+Three.js defaults all textures to `NoColorSpace` (linear). Color images are authored in sRGB with gamma correction baked in. Without tagging them as sRGB, Three.js applies gamma correction again at render time — double correction = too bright and washed out.
+
+#### Why must scalar maps (normal, roughness) stay at NoColorSpace?
+They store raw data values, not colour. The sRGB curve compresses mid-range values — a roughness of 0.5 would be decoded as ~0.21, making the surface appear much smoother than intended.
+
+#### How do roughness scalar and roughnessMap interact?
+Multiplicative: `final_roughness = roughness × map_pixel`. With a map, leave `roughness: 1` (default) so the map has full control. Adjust the scalar to globally dial the map effect up or down.
+
+#### What does PMREMGenerator do and when can you dispose it?
+It pre-filters an environment (a scene, equirect image, or cube texture) into a mip-mapped cube map optimised for PBR specular lookups. It only needs to run once to generate the texture — dispose immediately after `fromScene().texture` to free GPU resources.
